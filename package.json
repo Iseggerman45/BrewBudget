@@ -28,5 +28,9 @@
     "typescript": "^5.9.3",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.1"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.1",
+    "tar@>=7.0.0 <8.0.2": "^8.1.3"
   }
 }
