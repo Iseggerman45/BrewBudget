@@ -29,7 +29,7 @@ jobs:
       - name: Build universal Mac DMG
         run: npm run dist:mac
       - name: Upload DMG installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: BrewBudget-macOS
           path: dist/*.dmg
