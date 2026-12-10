@@ -127,9 +127,9 @@ export default function LoginPage() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.21c.02 2.2 1.93 2.93 1.95 2.94-.02.05-.3 1.03-1 2.04-.6.86-1.22 1.72-2.2 1.74-.96.02-1.27-.56-2.37-.56s-1.44.54-2.35.58c-.94.04-1.65-.93-2.25-1.78-1.23-1.77-2.17-5-.9-7.18.63-1.08 1.75-1.77 2.96-1.79.92-.02 1.79.62 2.36.62.57 0 1.64-.77 2.77-.66.47.02 1.8.19 2.65 1.43-.07.04-1.58.92-1.62 2.62ZM14.55 5.97c.5-.6.83-1.44.74-2.27-.72.03-1.6.48-2.12 1.08-.47.54-.88 1.39-.77 2.2.8.06 1.64-.41 2.15-1.01Z"/></svg>
             {oauthBusy === "apple" ? "Connecting..." : "Continue with Apple"}
           </button>
-        </div>
+        </div>}
 
-        <div className="auth-divider"><span /> <span>or use your email</span> <span /></div>}
+        {!recoveryMode && <div className="auth-divider"><span /> <span>or use your email</span> <span /></div>}
 
         <form className="auth-form" onSubmit={submit}>
           {!recoveryMode && mode === "signup" && <label><span>Your name</span><div className="auth-input-wrap"><UserRound size={17}/><input value={name} onChange={event => setName(event.target.value)} placeholder="How should we call you?" autoComplete="name" required /></div></label>}
