@@ -8,7 +8,23 @@
 
 - The current Supabase project is on the Free plan. Free projects do **not** receive automatic daily database backups. Supabase recommends regular manual exports and off-site storage.
 - A database dump is not a complete project backup. Supabase-managed `auth` and `storage` schemas, extension-owned schemas, Storage file contents, Auth settings, API keys, Edge Functions, and dashboard configuration are not captured by the standard `db dump`.
-- The live database reports 14 applied migrations, while this repository currently contains only two migration SQL files. The schema dump is therefore the essential recovery artifact until the complete migration history is reconciled.
+- The live database reports these 14 applied migration versions:
+  - `20261113192735_initial_brewbudget_schema`
+  - `20261113192745_index_foreign_keys`
+  - `20261113192800_protect_financial_record_ownership`
+  - `20261113193157_secure_plaid_item_storage`
+  - `20261113193318_secure_plaid_service_writes`
+  - `20261113193359_deny_client_access_to_plaid_tokens`
+  - `20261113193443_account_provider_id_uniqueness`
+  - `20261114010933_add_budget_onboarding_profile_fields`
+  - `20261114015527_add_bill_icon_and_color`
+  - `20261124182146_create_income_sources`
+  - `20261124182541_add_annual_income_review_year`
+  - `20261127220404_create_budget_cycle_engine`
+  - `20261127231928_api_rate_limits`
+  - `20261128001509_secure_default_privileges`
+- Only the last two SQL files are present in the repository. I checked the current `main`, `security/hardening-baseline`, and the Stage 2/3 working branches; those branches also contain only those two files. The other 12 migration definitions were not recoverable from the checked Git branches or the live migration ledger (which stores version/name, not SQL). Do not fabricate historical migration files or mark reconstructed migrations as applied.
+- Until the missing definitions are recovered from another trusted source or a reviewed schema-baseline strategy is approved, a full schema dump is the primary schema recovery artifact.
 - BrewBudget encrypts Plaid access tokens at the application layer. The existing `PLAID_TOKEN_ENCRYPTION_KEY` must remain available and unchanged for restored ciphertext to be usable. Keep it in the password manager / Vercel secret store; never put it in the backup archive or Git.
 - The project currently has no Storage buckets configured (re-check if that changes).
 
@@ -79,7 +95,14 @@ A restore is a disaster-recovery operation, not a routine test. Never restore ov
 2. Configure required extensions and any required database webhooks on the destination.
 3. Decrypt the backup into a private local directory. Verify hashes before using it.
 4. Review the SQL files before execution. Confirm the destination connection string identifies the **new** project.
-5. Supabase notes that a new project's default privileges can be broader than the source dump. Before restoring schema, apply the appropriate restrictive default privileges for `anon` and `authenticated` in the destination. Review the source project's privilege migrations and Supabase's current restore guide rather than blindly applying a generic privilege script.
+5. Supabase notes that a new project's default privileges can be broader than the source dump. Before restoring schema, apply the documented baseline restriction below, then review the source project's privilege migration and compare all table, sequence, and function grants against the backup. This example covers future tables in `public`; it is not a substitute for reviewing other object types or schemas.
+
+```sql
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+```
+
+Run that statement against the **new destination project only**, using an appropriately privileged database role. Do not run it against production as part of this restore procedure.
 6. Restore the role, schema, and data files in one transaction with stop-on-error:
 
 ```bash
@@ -118,7 +141,7 @@ psql --single-transaction --variable ON_ERROR_STOP=1 \
 
 ## 6. Known issues to resolve before calling recovery production-ready
 
-1. **Migration drift:** 14 migrations are applied in the live project, but only two SQL migration files are currently tracked in this repository. Reconcile and recover the missing migration definitions/history before relying on a fresh-project migration replay.
+1. **Migration drift:** 14 migrations are applied in the live project, but only two SQL migration files are tracked in the checked Git branches. The missing 12 definitions are not present in the live migration ledger. Recover them from a trusted external source or create a reviewed schema-baseline migration strategy before relying on fresh-project migration replay.
 2. **Auth recovery:** Standard database dumps exclude Supabase's managed Auth schema. Document and test the account recovery / user recreation strategy separately.
 3. **First drill outstanding:** This runbook is documentation only. No production data has been exported, encrypted, restored, or modified by adding this document.
 4. **Backup automation outstanding:** Weekly manual backups still require an operator. Automating off-site encrypted exports requires an approved destination and credentials; do not put those credentials in GitHub Actions until configured securely.
