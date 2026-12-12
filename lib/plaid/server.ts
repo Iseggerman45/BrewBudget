@@ -22,27 +22,50 @@ export async function plaidRequest<T>(path: string, body: Record<string, unknown
   const clientId = process.env.PLAID_CLIENT_ID;
   const secret = process.env.PLAID_SECRET;
   if (!clientId || !secret) throw new Error("Plaid server credentials are not configured.");
-  const response = await fetch(`${plaidBaseUrl()}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "PLAID-CLIENT-ID": clientId,
-      "PLAID-SECRET": secret,
-    },
-    body: JSON.stringify(body),
-    cache: "no-store",
-    signal: AbortSignal.timeout(30_000),
-  });
+
+  let response: Response;
+  try {
+    response = await fetch(`${plaidBaseUrl()}${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "PLAID-CLIENT-ID": clientId,
+        "PLAID-SECRET": secret,
+      },
+      body: JSON.stringify(body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (error) {
+    // Log only the error class. Never log request headers, credentials, or body.
+    console.error("Plaid API transport failure", {
+      path,
+      error_name: error instanceof Error ? error.name : "UnknownError",
+    });
+    throw new Error("Plaid request could not reach the API.");
+  }
 
   let payload: unknown;
   try {
     payload = await response.json();
   } catch {
+    console.error("Plaid API returned a non-JSON response", { path, status: response.status });
     throw new Error("Plaid returned an unreadable response.");
   }
 
   if (!response.ok) {
-    // Do not propagate provider messages or request metadata to callers.
+    // Plaid's stable diagnostic fields help identify configuration issues.
+    // Deliberately omit provider messages, credentials, request headers, and body.
+    const details = payload && typeof payload === "object"
+      ? payload as Record<string, unknown>
+      : {};
+    console.error("Plaid API request rejected", {
+      path,
+      status: response.status,
+      error_type: typeof details.error_type === "string" ? details.error_type : undefined,
+      error_code: typeof details.error_code === "string" ? details.error_code : undefined,
+      request_id: typeof details.request_id === "string" ? details.request_id : undefined,
+    });
     throw new Error("Plaid could not complete the request.");
   }
   return payload as T;
