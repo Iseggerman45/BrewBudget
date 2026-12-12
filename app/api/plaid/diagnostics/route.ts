@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    await plaidRequest(" /institutions/get".trim(), {
+    await plaidRequest("/institutions/get", {
       count: 1,
       offset: 0,
       country_codes: ["US"],
