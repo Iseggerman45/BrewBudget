@@ -2,7 +2,12 @@ import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
 function plaidBaseUrl() {
-  const environment = process.env.PLAID_ENV ?? "sandbox";
+  // Never silently fall back to Sandbox. Require an explicit environment so a
+  // misconfigured Production deployment cannot present fake test institutions.
+  const environment = process.env.PLAID_ENV;
+  if (!environment) {
+    throw new Error("PLAID_ENV must be explicitly set to sandbox, development, or production.");
+  }
   if (environment === "sandbox") return "https://sandbox.plaid.com";
   if (environment === "development") return "https://development.plaid.com";
   if (environment === "production") return "https://production.plaid.com";
